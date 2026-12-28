@@ -30,6 +30,18 @@ MIN_USD = 250_000
 CLUSTER_INSIDERS = 3
 CLUSTER_DAYS = 30
 FUNDS_13F = {1067983: "Berkshire Hathaway", 1423053: "Citadel Advisors", 1536411: "Duquesne Family Office"}
+# Tech investors: their 13F adds and any open-market buy (code P, any size) they report on Form 4.
+TECH_FUNDS = {
+    1777813: "Atreides (Gavin Baker)", 1541617: "Altimeter (Brad Gerstner)", 1562087: "Thiel Macro (Peter Thiel)",
+    1167483: "Tiger Global", 1135730: "Coatue", 1747057: "D1 Capital", 1387322: "Whale Rock", 1798849: "Durable Capital",
+    1061165: "Lone Pine", 2045724: "Situational Awareness", 1697748: "ARK Invest", 1602189: "Dragoneer",
+    1569049: "Light Street",
+}
+FUNDS_13F.update(TECH_FUNDS)
+WATCH_PEOPLE = {
+    1494730: "Elon Musk", 1043298: "Jeff Bezos", 1211060: "Peter Thiel", 1715450: "Chamath Palihapitiya",
+    1160077: "Marc Andreessen", 1775157: "Brad Gerstner",
+}
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"

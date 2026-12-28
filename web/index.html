@@ -73,6 +73,7 @@ h2 { font-size: 15px; margin: 18px 0 8px; color: var(--muted); font-weight: 600;
 </header>
 <div class="tiles" id="tiles"></div>
 <nav role="tablist" id="tabs">
+  <button role="tab" data-tab="watch">Watchlist</button>
   <button role="tab" data-tab="clusters">Clusters</button>
   <button role="tab" data-tab="form4">Form 4</button>
   <button role="tab" data-tab="house">House</button>
@@ -81,9 +82,9 @@ h2 { font-size: 15px; margin: 18px 0 8px; color: var(--muted); font-weight: 600;
 <main id="view"></main>
 
 <script>
-const FILES = ["meta", "form4", "clusters", "cluster_buys", "house", "house_paper", "f13"];
+const FILES = ["meta", "watch", "form4", "clusters", "cluster_buys", "house", "house_paper", "f13"];
 const D = {};
-const state = { tab: "clusters", q: "", hideFlag: true, f4sort: "value", fund: "", shown: 100 };
+const state = { tab: "watch", q: "", hideFlag: true, f4sort: "value", fund: "", kind: "", shown: 100 };
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function usd(v, short) {
@@ -110,6 +111,37 @@ function tradeCard(t) {
 }
 
 const views = {
+  watch() {
+    const q = state.q;
+    const rows = D.watch.filter(w => (!state.kind || w.kind === state.kind) &&
+      match(q, w.name, ...w.buys.map(b => b.ticker), ...w.f13.map(r => r.ticker)))
+      .sort((a, b) => b.buys.length - a.buys.length || (a.kind === "fund" ? -1 : 0) + (b.kind === "fund" ? 1 : 0));
+    const opt = (v, label) => `<option value="${v}"${state.kind === v ? " selected" : ""}>${label}</option>`;
+    return tools(`<select data-k="kind">${opt("", "Everyone")}${opt("person", "People")}${opt("fund", "Funds")}</select>
+      <input type="search" placeholder="Filter name or ticker" value="${esc(q)}" data-k="q">`) +
+      `<p class="note">Tech investors you follow. Form 4 open-market buys of any size in the last 30 days, and each fund's largest new or added 13F positions.</p>` +
+      (rows.map(w => {
+        const head = w.buys.length ? `<span class="pill">${w.buys.length} buy${w.buys.length > 1 ? "s" : ""}</span>`
+                                   : `<span class="note" style="margin:0">no buys</span>`;
+        const sub = w.kind === "fund"
+          ? (w.f13.length ? `13F ${esc(w.quarter)}: ${w.f13.slice(0, 3).map(r => esc(r.ticker || r.issuer)).join(", ")}…` : "No 13F adds of $250k+")
+          : (w.buys.length ? `Last buy ${esc(w.buys[0].ticker)} · ${esc(w.buys[0].filed)}` : "No open-market buys in the last 30 days");
+        return `<details class="card">
+          <summary>
+            <div class="row1"><span class="tick">${esc(w.name)}</span>${head}</div>
+            <div class="meta"><span>${w.kind === "fund" ? "Fund" : "Person"} · ${sub}</span></div>
+          </summary>
+          ${w.buys.map(b => `<div class="buy">
+            <div class="row1"><span><b>${esc(b.ticker)}</b> · ${esc(b.insider)}</span><span class="amt">${usd(b.value)}</span></div>
+            <div class="meta"><span>Form 4 · ${price(b.price)} · traded ${esc(b.traded)}</span>${link(b.link)}</div></div>`).join("")}
+          ${w.f13.length ? `<h2>Top 13F adds · ${esc(w.quarter)}</h2>` : ""}
+          ${w.f13.map(r => `<div class="buy">
+            <div class="row1"><span><b>${esc(r.ticker || r.issuer)}</b> · ${r.kind === "new" ? "new position" : "added"}</span><span class="amt">${usd(r.value)}</span></div>
+            <div class="meta"><span>${price(r.price)} · ${Math.round(r.shares_added).toLocaleString()} sh</span>${link(r.link)}</div></div>`).join("")}
+          <div class="buy"><a class="link" href="${esc(w.profile)}" target="_blank" rel="noopener">All SEC filings ↗</a></div>
+        </details>`;
+      }).join("") || empty("Nobody matches."));
+  },
   clusters() {
     const q = state.q;
     const rows = D.clusters.filter(c => match(q, c.ticker, c.issuer));
@@ -208,6 +240,7 @@ document.getElementById("view").addEventListener("input", e => {
   if (!k) return;
   state[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value.trim().toLowerCase();
   if (k === "fund") state.fund = e.target.value;
+  if (k === "kind") state.kind = e.target.value;
   if (k === "f4sort") state.f4sort = e.target.value;
   state.shown = 100;
   render();
@@ -228,7 +261,7 @@ async function load() {
     return;
   }
   renderTiles();
-  state.tab = views[location.hash.slice(1)] ? location.hash.slice(1) : "clusters";
+  state.tab = views[location.hash.slice(1)] ? location.hash.slice(1) : "watch";
   render();
 }
 load();

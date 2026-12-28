@@ -13,39 +13,46 @@
       <stop offset="0" stop-color="#06B6D4" stop-opacity="0.65"/>
       <stop offset="1" stop-color="#06B6D4" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="beam" x1="0" y1="1" x2="1" y2="0">
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.03"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.6"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.3"/>
+    </linearGradient>
+    <linearGradient id="stem" x1="0" y1="1" x2="0" y2="0">
       <stop offset="0" stop-color="#22D3EE"/>
-      <stop offset="0.55" stop-color="#34F5A4"/>
+      <stop offset="0.6" stop-color="#34F5A4"/>
       <stop offset="1" stop-color="#E4FF5E"/>
     </linearGradient>
-    <radialGradient id="iris" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0.45" stop-color="#34F5A4"/>
-      <stop offset="0.8" stop-color="#0EA5C6"/>
-      <stop offset="1" stop-color="#3B2A9E"/>
+    <radialGradient id="orb" cx="0.38" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.35" stop-color="#F4FFB0"/>
+      <stop offset="1" stop-color="#E4FF5E"/>
     </radialGradient>
-    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="16"/></filter>
-    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="blur" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="18"/></filter>
   </defs>
 
   <rect width="512" height="512" fill="url(#bg)"/>
   <rect width="512" height="512" fill="url(#glowA)"/>
   <rect width="512" height="512" fill="url(#glowB)"/>
 
-  <!-- iris glow, iris, pupil, catchlight -->
-  <circle cx="246" cy="270" r="80" fill="#34F5A4" opacity="0.45" filter="url(#blur)"/>
-  <circle cx="246" cy="270" r="62" fill="url(#iris)"/>
-  <circle cx="246" cy="270" r="28" fill="#070B1E"/>
-  <circle cx="232" cy="256" r="9" fill="#FFFFFF"/>
+  <!-- frosted glass tile -->
+  <rect x="112" y="112" width="288" height="288" rx="80" fill="url(#glass)"/>
+  <rect x="112.75" y="112.75" width="286.5" height="286.5" rx="79.25" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
 
-  <!-- eye outline: lower lid, and an upper lid that breaks out into a rising arrow -->
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <g stroke="url(#beam)" stroke-width="34" opacity="0.7" filter="url(#blur)">
-      <path d="M96 276 Q246 420 370 300"/>
-      <path d="M96 276 Q220 130 400 152"/>
-    </g>
-    <path d="M96 276 Q246 420 370 300" stroke="url(#beam)" stroke-width="20"/>
-    <path d="M96 276 Q220 130 400 152" stroke="url(#beam)" stroke-width="20"/>
-    <path d="M352 112 L402 152 L356 196" stroke="#E4FF5E" stroke-width="20"/>
-  </g>
-  <circle cx="96" cy="276" r="12" fill="#FFFFFF" opacity="0.9" filter="url(#soft)"/>
+  <!-- the "i": a rising stem with an arrow tip, and a glowing signal for the dot -->
+  <path d="M256 214 L296 254 L276 254 L276 344 Q276 362 256 362 Q236 362 236 344 L236 254 L216 254 Z"
+        fill="url(#stem)" opacity="0.7" filter="url(#blur)"/>
+  <path d="M256 214 L296 254 L276 254 L276 344 Q276 362 256 362 Q236 362 236 344 L236 254 L216 254 Z"
+        fill="url(#stem)" stroke="url(#stem)" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="256" cy="166" r="40" fill="#E4FF5E" opacity="0.8" filter="url(#blur)"/>
+  <circle cx="256" cy="166" r="24" fill="url(#orb)"/>
+  <!-- sparkle -->
+  <path d="M256 120 L261 161 L302 166 L261 171 L256 212 L251 171 L210 166 L251 161 Z" fill="#FFFFFF" opacity="0.85"/>
+
+  <!-- top sheen -->
+  <path d="M112 190 Q112 112 190 112 L322 112 Q382 112 398 156 Q300 136 200 174 Q142 196 112 236 Z" fill="#FFFFFF" opacity="0.07"/>
 </svg>

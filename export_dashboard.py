@@ -62,6 +62,27 @@ def f13_rows():
     return sorted(rows, key=lambda r: -r["value"])
 
 
+def watch_rows(db, start, f13):
+    # One entry per watched person or fund: Form 4 buys of any size, plus the fund's largest 13F adds.
+    watched = {**{c: (n, "person") for c, n in tracker.WATCH_PEOPLE.items()},
+               **{c: (n, "fund") for c, n in tracker.TECH_FUNDS.items()}}
+    buys = {}
+    for f, cik, who, role, t, iss, v, s, d1, d2, link in db.execute(
+            "SELECT filing_date, insider_cik, insider, role, ticker, issuer, value, shares, first_date, last_date, link "
+            "FROM f4_buys WHERE filing_date>=? ORDER BY filing_date DESC", (str(start),)):
+        if cik and int(cik) in watched and link:
+            buys.setdefault(int(cik), []).append(dict(filed=f, insider=who, role=role, ticker=t, issuer=iss,
+                                                      value=round(v, 2), price=round(v / s, 2),
+                                                      traded=d1 if d1 == d2 else f"{d1} to {d2}", link=link))
+    out = []
+    for cik, (name, kind) in watched.items():
+        adds = [r for r in f13 if r["fund"] == name][:8]
+        out.append(dict(name=name, kind=kind, cik=cik, buys=buys.get(cik, []), f13=adds,
+                        quarter=adds[0]["quarter"] if adds else "",
+                        profile=f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik}"))
+    return out
+
+
 def main():
     set_identity(os.environ["EDGAR_IDENTITY"])
     db = tracker.open_db()
@@ -77,6 +98,7 @@ def main():
         "house_paper": [r for r in house if r["kind"] == "paper"],
         "f13": f13_rows(),
     }
+    files["watch"] = watch_rows(db, start, files["f13"])
     files["meta"] = dict(updated=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), since=str(start))
     for name, rows in files.items():
         (OUT / f"{name}.json").write_text(json.dumps(rows))
