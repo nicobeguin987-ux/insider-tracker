@@ -6,6 +6,7 @@ import datetime as dt
 import json
 import os
 
+import yfinance as yf
 from edgar import set_identity
 
 import tracker
@@ -89,6 +90,42 @@ def watch_rows(db, start, f13):
     return out
 
 
+def yahoo(t):
+    return t.strip().upper().replace(".", "-").replace("/", "-")
+
+
+def prices(files):
+    # Daily closes for every ticker shown, from its earliest filing date, plus SPY for comparison.
+    since = {}
+    def want(t, d):
+        if t and d:
+            since[t] = min(since.get(t, d), d)
+    for r in files["form4"] + files["house"]:
+        want(r["ticker"], r["filed"])
+    for c in files["clusters"]:
+        want(c["ticker"], c["last"])
+    for w in files["watch"]:
+        for r in w["buys"] + w["f13"]:
+            want(r["ticker"], r["filed"])
+    others = [r for r in files["f13"] if r["fund"] != "Citadel Advisors"]
+    for r in files["f13"][:400] + others:
+        want(r["ticker"], r["filed"])
+    if not since:
+        return {}
+    start = min(since.values())
+    syms = sorted({yahoo(t) for t in since} | {"SPY"})
+    df = yf.download(syms, start=start, progress=False, auto_adjust=True, threads=True)["Close"]
+    dates = [d.strftime("%Y-%m-%d") for d in df.index]
+    series = {}
+    for t in since:
+        col = df.get(yahoo(t))
+        if col is None or col.notna().sum() == 0:
+            continue
+        series[t] = [None if v != v else round(float(v), 4) for v in col]
+    spy = [None if v != v else round(float(v), 4) for v in df["SPY"]]
+    return dict(dates=dates, spy=spy, series=series)
+
+
 def main():
     set_identity(os.environ["EDGAR_IDENTITY"])
     db = tracker.open_db()
@@ -105,6 +142,7 @@ def main():
         "f13": f13_rows(),
     }
     files["watch"] = watch_rows(db, start, files["f13"])
+    files["prices"] = prices(files)
     files["meta"] = dict(updated=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), since=str(start))
     for name, rows in files.items():
         (OUT / f"{name}.json").write_text(json.dumps(rows))
