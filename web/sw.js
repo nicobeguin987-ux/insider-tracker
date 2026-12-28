@@ -1,5 +1,5 @@
 // App shell is cached for offline use; data is always fetched fresh when online.
-const CACHE = "insiders-v1";
+const CACHE = "insiders-v2";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-192.png"];
 
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
