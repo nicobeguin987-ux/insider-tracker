@@ -1,0 +1,96 @@
+name: Daily insider run
+
+on:
+  workflow_dispatch:
+  # Weekdays 07:00 New York. GitHub cron is UTC, so both offsets are listed and the gate step keeps the right one.
+  # schedule:
+  #   - cron: "0 11 * * 1-5"   # 07:00 EDT
+  #   - cron: "0 12 * * 1-5"   # 07:00 EST
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Keep only the 07:00 New York trigger
+        id: gate
+        run: |
+          go=true
+          if [ "${{ github.event_name }}" = schedule ]; then
+            case "${{ github.event.schedule }}:$(TZ=America/New_York date +%z)" in
+              "0 11 * * 1-5:-0400"|"0 12 * * 1-5:-0500") ;;
+              *) go=false ;;
+            esac
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.go == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.go == 'true'
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Install
+        if: steps.gate.outputs.go == 'true'
+        run: pip install -r requirements.txt
+
+      - name: Restore saved state (database, caches, last dashboard)
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          if git fetch --depth 1 origin state; then
+            git --work-tree=. checkout FETCH_HEAD -- data
+            git reset -q
+          fi
+          mkdir -p data/dashboard prev && cp -r data/dashboard/. prev/
+
+      - name: Run tracker
+        if: steps.gate.outputs.go == 'true'
+        env:
+          EDGAR_IDENTITY: ${{ secrets.EDGAR_IDENTITY }}
+        run: |
+          if [ -f data/tracker.db ]; then python tracker.py > /dev/null; else python tracker.py --days 30 > /dev/null; fi
+          python export_dashboard.py
+
+      - name: Phone alert
+        if: steps.gate.outputs.go == 'true'
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          APP_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: python notify.py prev data/dashboard
+
+      - name: Save state
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          mkdir /tmp/state && cp -r data /tmp/state/ && cd /tmp/state
+          git init -q -b state && git add -f data
+          git -c user.name=insider-bot -c user.email=actions@users.noreply.github.com commit -qm "state $(date -u +%F)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" state
+
+      - name: Build site
+        if: steps.gate.outputs.go == 'true'
+        run: mkdir -p site/data && cp -r web/. site/ && cp data/dashboard/*.json site/data/
+
+      - uses: actions/configure-pages@v5
+        if: steps.gate.outputs.go == 'true'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.gate.outputs.go == 'true'
+        with:
+          path: site
+      - id: deploy
+        if: steps.gate.outputs.go == 'true'
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Insider Tracker</title>
+<meta name="description" content="Form 4 insider buys, House trades and 13F adds, last 30 days.">
+<meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Insiders">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root {
+  --bg: #f6f7f9; --card: #ffffff; --ink: #14171c; --muted: #646b76; --line: #e3e6ea;
+  --accent: #1f7a4d; --accent-soft: #e3f2ea; --warn: #a85a00; --warn-soft: #fdf0dd; --chip: #eef0f3;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0f1115; --card: #181b21; --ink: #e9ecf0; --muted: #98a0ab; --line: #2a2f37;
+          --accent: #4cc38a; --accent-soft: #17301f; --warn: #f0a44b; --warn-soft: #3a2a14; --chip: #22262d; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+header { padding: calc(env(safe-area-inset-top) + 14px) 16px 8px; }
+h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+.sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 8px 16px 4px; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 8px; text-align: center;
+  cursor: pointer; color: inherit; font: inherit; }
+.tile b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+.tile span { color: var(--muted); font-size: 12px; }
+nav { position: sticky; top: 0; z-index: 5; background: var(--bg); display: flex; gap: 6px; padding: 10px 16px;
+  border-bottom: 1px solid var(--line); overflow-x: auto; }
+nav button { flex: 1 0 auto; border: 0; border-radius: 999px; padding: 8px 14px; background: var(--chip); color: var(--ink);
+  font: inherit; font-weight: 600; font-size: 14px; }
+nav button[aria-selected="true"] { background: var(--accent); color: #fff; }
+main { padding: 12px 16px calc(env(safe-area-inset-bottom) + 24px); max-width: 760px; margin: 0 auto; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
+.tools input[type=search], .tools select { flex: 1 1 160px; min-width: 0; padding: 9px 12px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; }
+.tools label { color: var(--muted); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+.note { color: var(--muted); font-size: 13px; margin: 4px 0 10px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+.row1 { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.tick { font-weight: 700; font-size: 16px; }
+.amt { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.who { margin-top: 2px; }
+.meta { color: var(--muted); font-size: 13px; margin-top: 2px; display: flex; justify-content: space-between; gap: 10px; }
+.meta a, a.link { color: var(--accent); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.flag { display: inline-block; margin-top: 6px; font-size: 12px; padding: 2px 8px; border-radius: 999px;
+  background: var(--warn-soft); color: var(--warn); }
+.pill { font-size: 12px; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+details.card summary { list-style: none; cursor: pointer; }
+details.card summary::-webkit-details-marker { display: none; }
+details.card[open] { padding-bottom: 4px; }
+.buy { border-top: 1px solid var(--line); padding: 8px 0; font-size: 14px; }
+.empty { color: var(--muted); text-align: center; padding: 30px 0; }
+.more { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card);
+  color: var(--ink); font: inherit; font-weight: 600; }
+h2 { font-size: 15px; margin: 18px 0 8px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.err { background: var(--warn-soft); color: var(--warn); padding: 10px 12px; border-radius: 10px; }
+@media (max-width: 380px) { .tile b { font-size: 17px; } .tiles { gap: 6px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Insider Tracker</h1>
+  <div class="sub" id="updated">Loading…</div>
+</header>
+<div class="tiles" id="tiles"></div>
+<nav role="tablist" id="tabs">
+  <button role="tab" data-tab="clusters">Clusters</button>
+  <button role="tab" data-tab="form4">Form 4</button>
+  <button role="tab" data-tab="house">House</button>
+  <button role="tab" data-tab="f13">13F</button>
+</nav>
+<main id="view"></main>
+
+<script>
+const FILES = ["meta", "form4", "clusters", "cluster_buys", "house", "house_paper", "f13"];
+const D = {};
+const state = { tab: "clusters", q: "", hideFlag: true, f4sort: "value", fund: "", shown: 100 };
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function usd(v, short) {
+  if (v == null) return "n/a";
+  if (short || v >= 1e6) {
+    const a = Math.abs(v);
+    if (a >= 1e9) return "$" + (v / 1e9).toFixed(1) + "B";
+    if (a >= 1e6) return "$" + (v / 1e6).toFixed(1) + "M";
+    if (a >= 1e3) return "$" + Math.round(v / 1e3) + "k";
+  }
+  return "$" + Math.round(v).toLocaleString("en-US");
+}
+const price = p => p == null ? "price n/a" : "$" + p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const link = (u, label = "Filing ↗") => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${label}</a>` : "";
+const match = (q, ...fields) => !q || fields.some(f => String(f ?? "").toLowerCase().includes(q));
+
+function tradeCard(t) {
+  return `<div class="card">
+    <div class="row1"><span class="tick">${esc(t.ticker)}</span><span class="amt">${t.amt}</span></div>
+    <div class="who">${esc(t.who)}</div>
+    <div class="meta"><span>${esc(t.sub)}</span>${link(t.link)}</div>
+    ${t.flag ? `<span class="flag">${esc(t.flag)}</span>` : ""}
+  </div>`;
+}
+
+const views = {
+  clusters() {
+    const q = state.q;
+    const rows = D.clusters.filter(c => match(q, c.ticker, c.issuer));
+    const buys = {};
+    for (const b of D.cluster_buys) (buys[b.ticker] ||= []).push(b);
+    return tools(`<input type="search" placeholder="Filter ticker or company" value="${esc(q)}" data-k="q">`) +
+      `<p class="note">3+ insiders buying the same stock within 30 days, any size. Tap one to see the buys.</p>` +
+      (rows.map(c => `<details class="card">
+        <summary>
+          <div class="row1"><span class="tick">${esc(c.ticker)}</span><span class="pill">${c.insiders} insiders</span></div>
+          <div class="who">${esc(c.issuer)}</div>
+          <div class="meta"><span>${c.buys} buys · ${usd(c.total)} · ${esc(c.first)} → ${esc(c.last)}</span></div>
+        </summary>
+        ${(buys[c.ticker] || []).map(b => `<div class="buy">
+          <div class="row1"><span>${esc(b.insider)}</span><span class="amt">${usd(b.value)}</span></div>
+          <div class="meta"><span>${esc(b.role || "insider")} · ${esc(b.traded)} · ${price(b.price)}</span>${link(b.link)}</div>
+        </div>`).join("")}
+      </details>`).join("") || empty("No clusters match."));
+  },
+  form4() {
+    const q = state.q;
+    let rows = D.form4.filter(r => (!state.hideFlag || !r.flag) && match(q, r.ticker, r.issuer, r.insider));
+    rows = rows.slice().sort(state.f4sort === "date" ? (a, b) => b.filed.localeCompare(a.filed) || b.value - a.value
+                                                     : (a, b) => b.value - a.value);
+    const hidden = state.hideFlag ? D.form4.filter(r => r.flag).length : 0;
+    return tools(`<input type="search" placeholder="Filter ticker, company, insider" value="${esc(q)}" data-k="q">
+      <select data-k="f4sort"><option value="value"${state.f4sort === "value" ? " selected" : ""}>Largest first</option>
+        <option value="date"${state.f4sort === "date" ? " selected" : ""}>Newest first</option></select>
+      <label><input type="checkbox" data-k="hideFlag"${state.hideFlag ? " checked" : ""}> Hide ${hidden || ""} odd filings</label>`) +
+      `<p class="note">Open-market buys (code P) of $250,000+, filed in the last 30 days.</p>` +
+      (rows.map(r => tradeCard({ ticker: r.ticker, amt: usd(r.value), who: `${r.insider}${r.role ? " · " + r.role : ""}`,
+        sub: `${price(r.price)} · traded ${r.traded}`, link: r.link, flag: r.flag })).join("") || empty("No buys match."));
+  },
+  house() {
+    const trades = D.house.map(r => tradeCard({ ticker: r.ticker, amt: usd(r.value_low) + "+",
+      who: `Rep. ${r.member} (${r.state})${r.owner && r.owner !== "self" ? " · " + r.owner : ""}`,
+      sub: `${price(r.price)} · traded ${r.traded}`, link: r.link })).join("");
+    const paper = D.house_paper.map(r => `<div class="card"><div class="row1"><span>${esc(r.member)} (${esc(r.state)})</span>${link(r.link, "PDF ↗")}</div>
+      <div class="meta"><span>Filed ${esc(r.filed)}</span></div></div>`).join("");
+    return `<p class="note">Purchases of $250,000+ (bottom of the reported range), last 30 days.</p>` +
+      (trades || empty("No House purchases of $250,000+ in the last 30 days.")) +
+      (paper ? `<h2>Paper reports (${D.house_paper.length})</h2><p class="note">Scanned on paper, so they can't be read automatically. Open to check by hand.</p>` + paper : "");
+  },
+  f13() {
+    const q = state.q;
+    const funds = [...new Set(D.f13.map(r => r.fund))];
+    const rows = D.f13.filter(r => (!state.fund || r.fund === state.fund) && match(q, r.ticker, r.issuer));
+    const quarter = D.f13[0]?.quarter || "";
+    return tools(`<select data-k="fund"><option value="">All funds</option>${funds.map(f =>
+        `<option${f === state.fund ? " selected" : ""}>${esc(f)}</option>`).join("")}</select>
+      <input type="search" placeholder="Filter ticker or company" value="${esc(q)}" data-k="q">`) +
+      `<p class="note">New or added positions of $250,000+ in the latest 13F (${esc(quarter)}). Price is the quarter-end value per share. ${rows.length.toLocaleString()} match.</p>` +
+      (rows.slice(0, state.shown).map(r => tradeCard({ ticker: r.ticker || r.issuer, amt: usd(r.value),
+        who: `${r.fund} · ${r.kind === "new" ? "new position" : "added"}`,
+        sub: `${price(r.price)} · ${Math.round(r.shares_added).toLocaleString()} sh · filed ${r.filed}`, link: r.link })).join("") || empty("Nothing matches.")) +
+      (rows.length > state.shown ? `<button class="more" data-more>Show more</button>` : "");
+  },
+};
+const tools = html => `<div class="tools">${html}</div>`;
+const empty = msg => `<div class="empty">${esc(msg)}</div>`;
+
+function renderTiles() {
+  const f4 = D.form4.filter(r => !r.flag);
+  const tiles = [["clusters", D.clusters.length, "clusters"], ["form4", D.form4.length, usd(f4.reduce((s, r) => s + r.value, 0), true)],
+                 ["house", D.house.length, "House"], ["f13", D.f13.length, "13F adds"]];
+  document.getElementById("tiles").innerHTML = tiles.map(([tab, n, label]) =>
+    `<button class="tile" data-tab="${tab}"><b>${n.toLocaleString()}</b><span>${tab === "form4" ? "Form 4 · " + label : label}</span></button>`).join("");
+  const m = D.meta;
+  document.getElementById("updated").textContent = m.updated
+    ? `Updated ${new Date(m.updated).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · since ${m.since}`
+    : "";
+}
+
+function render() {
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === state.tab));
+  const view = document.getElementById("view");
+  const active = document.activeElement?.dataset?.k;
+  view.innerHTML = views[state.tab]();
+  if (active === "q") { const el = view.querySelector('[data-k="q"]'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+}
+
+function go(tab) {
+  if (!views[tab]) return;
+  state.tab = tab; state.q = ""; state.shown = 100;
+  history.replaceState(null, "", "#" + tab);
+  render(); window.scrollTo({ top: 0 });
+}
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-tab]");
+  if (t) return go(t.dataset.tab);
+  if (e.target.closest("[data-more]")) { state.shown += 200; render(); }
+});
+document.getElementById("view").addEventListener("input", e => {
+  const k = e.target.dataset.k;
+  if (!k) return;
+  state[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value.trim().toLowerCase();
+  if (k === "fund") state.fund = e.target.value;
+  if (k === "f4sort") state.f4sort = e.target.value;
+  state.shown = 100;
+  render();
+});
+
+let loadedAt = 0;
+async function load() {
+  loadedAt = Date.now();
+  try {
+    await Promise.all(FILES.map(async f => {
+      const r = await fetch(`data/${f}.json`, { cache: "no-cache" });
+      if (!r.ok) throw new Error(`${f}.json: ${r.status}`);
+      D[f] = await r.json();
+    }));
+  } catch (err) {
+    document.getElementById("updated").textContent = "";
+    document.getElementById("view").innerHTML = `<div class="err">Couldn't load the data (${esc(err.message)}). Pull down to retry.</div>`;
+    return;
+  }
+  renderTiles();
+  state.tab = views[location.hash.slice(1)] ? location.hash.slice(1) : "clusters";
+  render();
+}
+load();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - loadedAt > 600_000) load(); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>

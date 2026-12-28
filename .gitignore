@@ -1,0 +1,8 @@
+.venv/
+data/
+reports/
+site/
+*.log
+data_run_stdout.md
+__pycache__/
+.claude/
