@@ -42,6 +42,8 @@ WATCH_PEOPLE = {
     1494730: "Elon Musk", 1043298: "Jeff Bezos", 1211060: "Peter Thiel", 1715450: "Chamath Palihapitiya",
     1160077: "Marc Andreessen", 1775157: "Brad Gerstner",
 }
+# People with no SEC filer ID yet, matched by name on Form 4s (every word must appear).
+WATCH_NAMES = {"Palmer Luckey": ["palmer", "luckey"]}
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"

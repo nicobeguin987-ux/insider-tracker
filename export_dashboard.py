@@ -70,16 +70,22 @@ def watch_rows(db, start, f13):
     for f, cik, who, role, t, iss, v, s, d1, d2, link in db.execute(
             "SELECT filing_date, insider_cik, insider, role, ticker, issuer, value, shares, first_date, last_date, link "
             "FROM f4_buys WHERE filing_date>=? ORDER BY filing_date DESC", (str(start),)):
-        if cik and int(cik) in watched and link:
-            buys.setdefault(int(cik), []).append(dict(filed=f, insider=who, role=role, ticker=t, issuer=iss,
+        key = int(cik) if cik and int(cik) in watched else next(
+            (n for n, words in tracker.WATCH_NAMES.items() if all(w in who.lower() for w in words)), None)
+        if key is not None and link:
+            buys.setdefault(key, []).append(dict(filed=f, insider=who, role=role, ticker=t, issuer=iss,
                                                       value=round(v, 2), price=round(v / s, 2),
                                                       traded=d1 if d1 == d2 else f"{d1} to {d2}", link=link))
+    watched.update({n: (n, "person") for n in tracker.WATCH_NAMES})
     out = []
     for cik, (name, kind) in watched.items():
         adds = [r for r in f13 if r["fund"] == name][:8]
         out.append(dict(name=name, kind=kind, cik=cik, buys=buys.get(cik, []), f13=adds,
                         quarter=adds[0]["quarter"] if adds else "",
-                        profile=f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik}"))
+                        profile=f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik}" if isinstance(cik, int)
+                        else "https://www.sec.gov/edgar/search/#/q=" + "%20".join(tracker.WATCH_NAMES[cik])))
+        if not isinstance(cik, int):
+            out[-1]["cik"] = None
     return out
 
 
