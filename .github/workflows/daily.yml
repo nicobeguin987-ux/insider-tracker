@@ -79,7 +79,7 @@ jobs:
           mkdir /tmp/state && cp -r data /tmp/state/ && cd /tmp/state
           git init -q -b state && git add -f data
           git -c user.name=insider-bot -c user.email=actions@users.noreply.github.com commit -qm "state $(date -u +%F)"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" state
+          git -c http.postBuffer=524288000 push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" state
 
       - name: Build site
         if: steps.gate.outputs.go == 'true'
