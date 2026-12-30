@@ -3,9 +3,9 @@ name: Daily insider run
 on:
   workflow_dispatch:
   # Weekdays 07:00 New York. GitHub cron is UTC, so both offsets are listed and the gate step keeps the right one.
-  # schedule:
-  #   - cron: "0 11 * * 1-5"   # 07:00 EDT
-  #   - cron: "0 12 * * 1-5"   # 07:00 EST
+  schedule:
+    - cron: "0 11 * * 1-5"   # 07:00 EDT
+    - cron: "0 12 * * 1-5"   # 07:00 EST
 
 permissions:
   contents: write
